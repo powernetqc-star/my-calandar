@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Work Dashboard</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="glow-bg"></div>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo"><i class="fas fa-calendar-check"></i></div>
+                <h1>업무 <span>대시보드</span></h1>
+            </div>
+            <div class="header-right">
+                <div class="today-badge" id="todayBadge">2026.03.04</div>
+                <div class="nav-arrows">
+                    <button class="arrow-btn" onclick="Store.exportData()" title="데이터 백업"><i
+                            class="fas fa-download"></i></button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats -->
+        <section class="stats-row">
+            <div class="stat-card">
+                <div class="stat-num" id="statEvents">0</div>
+                <div class="stat-label">이번 주 일정</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="statTodos" style="color:var(--green)">0</div>
+                <div class="stat-label">남은 할 일</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="statDeadlines" style="color:var(--orange)">0</div>
+                <div class="stat-label">마감 임박</div>
+            </div>
+            <div class="stat-card">
+                <canvas id="productivityChart" class="stat-chart-container"></canvas>
+                <div class="stat-num" id="statRate" style="color:var(--accent2)">0%</div>
+                <div class="stat-label">업무 달성률</div>
+            </div>
+        </section>
+
+        <!-- Tabs -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-view="week">📅 주간</button>
+            <button class="tab-btn" data-view="month">🗓️ 월간</button>
+        </nav>
+
+        <div class="dashboard-layout">
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Week View -->
+                <div id="view-week" class="view active">
+                    <div class="week-header">
+                        <h2 class="week-title" id="weekTitle">로딩 중...</h2>
+                        <div class="nav-arrows">
+                            <button class="arrow-btn" id="prevWeekBtn"><i class="fas fa-chevron-left"></i></button>
+                            <button class="arrow-btn" id="todayWeekBtn">오늘</button>
+                            <button class="arrow-btn" id="nextWeekBtn"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="filter-bar" id="filterBar">
+                        <button class="filter-chip active" data-filter="all">전체</button>
+                        <button class="filter-chip" data-filter="meeting">🤝 미팅</button>
+                        <button class="filter-chip" data-filter="task">✅ 업무</button>
+                        <button class="filter-chip" data-filter="deadline">🔥 마감</button>
+                        <button class="filter-chip" data-filter="personal">👤 개인</button>
+                    </div>
+
+                    <div class="week-grid" id="weekGrid"></div>
+                </div>
+
+                <!-- Month View (Implemented in JS) -->
+                <div id="view-month" class="view">
+                    <div class="month-header">
+                        <h2 class="week-title" id="monthTitle">2026년 3월</h2>
+                        <div class="nav-arrows">
+                            <button class="arrow-btn" id="prevMonthBtn"><i class="fas fa-chevron-left"></i></button>
+                            <button class="arrow-btn" id="todayMonthBtn">오늘</button>
+                            <button class="arrow-btn" id="nextMonthBtn"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="week-grid" id="monthGrid" style="grid-template-columns: repeat(7, 1fr);"></div>
+                </div>
+            </main>
+
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <!-- Search Task -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title"><i class="fas fa-search"></i> 일정 검색</div>
+                    </div>
+                    <div class="panel-body">
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="searchInput" class="arrow-btn"
+                                style="flex:1; text-align:left; padding-left:12px; cursor:text;"
+                                placeholder="검색어 입력...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Todo Panel -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title"><i class="fas fa-list-check"></i> 할 일 관리</div>
+                        <span id="todoCount" style="font-size:12px; color:var(--text-muted)">0/0</span>
+                    </div>
+                    <div class="panel-body">
+                        <div style="display:flex; gap:8px; margin-bottom:12px;">
+                            <input type="text" id="todoInput" class="arrow-btn"
+                                style="flex:1; text-align:left; padding-left:12px; cursor:text;" placeholder="새 할 일...">
+                            <button class="arrow-btn" id="addTodoBtn"><i class="fas fa-plus"></i></button>
+                        </div>
+                        <div id="todoList"></div>
+                    </div>
+                </div>
+
+                <!-- Memo Panel -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title"><i class="fas fa-sticky-note"></i> 빠른 메모</div>
+                    </div>
+                    <div class="panel-body">
+                        <textarea id="memoArea" class="arrow-btn"
+                            style="width:100%; height:120px; text-align:left; padding:12px; cursor:text; resize:none;"
+                            placeholder="자유롭게 작성하세요..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Weather Panel -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title"><i class="fas fa-cloud-sun"></i> 실시간 날씨</div>
+                        <span id="weatherLocation" style="font-size:12px; color:var(--text-muted)">서울</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="weather-panel" id="weatherWidget">
+                            <div class="weather-current">
+                                <div id="currentWeatherIcon" style="font-size:32px;">🕒</div>
+                                <div>
+                                    <div class="weather-temp" id="currentTemp">--°C</div>
+                                    <div class="weather-desc" id="currentDesc">날씨 정보를 불러오는 중...</div>
+                                </div>
+                            </div>
+                            <div class="weather-forecast" id="weatherForecast">
+                                <!-- Forecast items injected by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- FAB -->
+    <button class="fab" id="openModalBtn" title="일정 추가">+</button>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h3 style="margin-bottom:20px;"><i class="fas fa-calendar-plus"></i> 일정 추가</h3>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <input type="text" id="evTitle" class="arrow-btn"
+                    style="width:100%; text-align:left; padding-left:12px; cursor:text;" placeholder="일정 제목">
+                <div style="display:flex; gap:12px;">
+                    <input type="date" id="evDate" class="arrow-btn" style="flex:1; cursor:pointer;">
+                    <input type="time" id="evTime" class="arrow-btn" style="flex:1; cursor:pointer;" value="09:00">
+                </div>
+                <div style="display:flex; gap:12px;">
+                    <select id="evType" class="arrow-btn" style="flex:1; text-align:left; padding-left:12px;">
+                        <option value="meeting">🤝 미팅</option>
+                        <option value="task" selected>✅ 업무</option>
+                        <option value="deadline">🔥 마감</option>
+                        <option value="personal">👤 개인</option>
+                    </select>
+                    <select id="evColor" class="arrow-btn" style="flex:1; text-align:left; padding-left:12px;">
+                        <option value="blue">🔵 파랑</option>
+                        <option value="green">🟢 초록</option>
+                        <option value="orange">🟠 주황</option>
+                        <option value="pink">🩷 분홍</option>
+                        <option value="purple">🟣 보라</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:12px; margin-top:8px;">
+                    <button class="arrow-btn" style="flex:1;" id="closeModalBtn">취소</button>
+                    <button class="arrow-btn active" style="flex:2;" id="saveEventBtn">저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Detail / Completion Modal -->
+    <div class="modal-overlay" id="detailModalOverlay">
+        <div class="modal">
+            <h3 id="detailTitle" style="margin-bottom:12px;">일정 상세</h3>
+            <div id="detailInfo" style="margin-bottom:20px; font-size:14px; color:var(--text-dim); line-height:1.6;">
+                <p id="detailDateTime"></p>
+                <p id="detailNote" style="margin-top:8px; padding:10px; background:var(--surface2); border-radius:8px;">
+                </p>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <button class="arrow-btn active" id="completeEventBtn"
+                    style="width:100%; border:none; background:var(--green); color:#0d0f14;">
+                    <i class="fas fa-check"></i> <span id="completeBtnText">완료 처리</span>
+                </button>
+                <div style="display:flex; gap:12px;">
+                    <button class="arrow-btn" style="flex:1;" id="deleteEventBtn">
+                        <i class="fas fa-trash"></i> 삭제
+                    </button>
+                    <button class="arrow-btn" style="flex:1;" id="closeDetailBtn">닫기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/store.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
