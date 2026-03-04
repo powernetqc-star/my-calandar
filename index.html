@@ -4,19 +4,663 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enhanced Work Dashboard</title>
+    <title>업무 대시보드 (PRO)</title>
     <link
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #0d0f14;
+            --surface: rgba(22, 25, 33, 0.8);
+            --surface-solid: #161921;
+            --surface2: #1e2230;
+            --border: #2a2f3f;
+            --accent: #4f8ef7;
+            --accent-glow: rgba(79, 142, 247, 0.4);
+            --accent2: #a78bfa;
+            --green: #34d399;
+            --orange: #fb923c;
+            --pink: #f472b6;
+            --text: #e2e8f0;
+            --text-muted: #64748b;
+            --text-dim: #94a3b8;
+            --radius: 12px;
+            --font: 'Noto Sans KR', sans-serif;
+            --mono: 'DM Mono', monospace;
+            --glass: blur(12px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(79, 142, 247, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(79, 142, 247, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-bg {
+            position: fixed;
+            top: -10%;
+            right: -10%;
+            width: 50%;
+            height: 50%;
+            background: radial-gradient(circle, rgba(79, 142, 247, 0.05) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header h1 span {
+            color: var(--accent);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .today-badge {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-family: var(--mono);
+            color: var(--accent);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 4px;
+            margin-bottom: 24px;
+            width: fit-content;
+        }
+
+        .tab-btn {
+            padding: 8px 24px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .tab-btn:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+        }
+
+        .view {
+            display: none;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            backdrop-filter: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            background: rgba(22, 25, 33, 0.9);
+        }
+
+        .stat-num {
+            font-size: 32px;
+            font-weight: 700;
+            font-family: var(--mono);
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-chart-container {
+            position: absolute;
+            right: -10px;
+            bottom: -10px;
+            width: 80px;
+            height: 80px;
+            opacity: 0.2;
+        }
+
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 24px;
+        }
+
+        .panel {
+            background: var(--surface);
+            backdrop-filter: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(30, 34, 48, 0.5);
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .panel-body {
+            padding: 16px;
+        }
+
+        .week-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .week-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .week-title span {
+            color: var(--text-muted);
+            font-weight: 400;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .nav-arrows {
+            display: flex;
+            gap: 8px;
+        }
+
+        .arrow-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--text-dim);
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .arrow-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .week-grid {
+            display: grid;
+            grid-template-columns: 64px repeat(7, 1fr);
+            gap: 1.5px;
+            background: var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 1.5px solid var(--border);
+        }
+
+        .wg-cell {
+            background: var(--surface-solid);
+            padding: 12px 10px;
+            min-height: 64px;
+            position: relative;
+            transition: background 0.2s;
+        }
+
+        .wg-cell.header-cell {
+            min-height: auto;
+            padding: 16px 10px;
+            text-align: center;
+            background: var(--surface2);
+        }
+
+        .wg-cell.time-col {
+            text-align: right;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            padding-right: 12px;
+            background: var(--bg);
+            border-right: 1px solid var(--border);
+        }
+
+        .wg-cell.today-col {
+            background: rgba(79, 142, 247, 0.08);
+        }
+
+        .day-name {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .day-num {
+            font-size: 22px;
+            font-weight: 700;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 6px auto 0;
+            border-radius: 12px;
+        }
+
+        .day-num.today-num {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 10px var(--accent-glow);
+        }
+
+        .week-event {
+            background: rgba(79, 142, 247, 0.15);
+            border-left: 3.5px solid var(--accent);
+            border-radius: 8px;
+            padding: 6px 8px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .week-event:hover {
+            transform: scale(1.03) translateX(2px);
+            background: rgba(79, 142, 247, 0.25);
+        }
+
+        .week-event.completed {
+            opacity: 0.5;
+            filter: grayscale(0.5);
+            background: rgba(255, 255, 255, 0.05);
+            border-left-color: var(--text-muted);
+        }
+
+        .week-event.completed .event-title {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .weather-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .weather-current {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .weather-temp {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: var(--mono);
+            color: var(--accent);
+        }
+
+        .weather-desc {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .weather-forecast {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .forecast-day {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 4px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .forecast-day:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border);
+        }
+
+        .f-date {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .f-icon {
+            font-size: 14px;
+            margin: 4px 0;
+            color: var(--accent2);
+        }
+
+        .f-temp {
+            font-size: 11px;
+            font-weight: 700;
+            font-family: var(--mono);
+        }
+
+        .event-time {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-bottom: 2px;
+        }
+
+        .event-title {
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .week-event.blue {
+            border-color: var(--accent);
+            color: #93c5fd;
+        }
+
+        .week-event.green {
+            border-color: var(--green);
+            background: rgba(52, 211, 153, 0.1);
+            color: #6ee7b7;
+        }
+
+        .week-event.orange {
+            border-color: var(--orange);
+            background: rgba(251, 146, 60, 0.1);
+            color: #fdba74;
+        }
+
+        .week-event.pink {
+            border-color: var(--pink);
+            background: rgba(244, 114, 182, 0.1);
+            color: #f9a8d4;
+        }
+
+        .week-event.purple {
+            border-color: var(--accent2);
+            background: rgba(167, 139, 250, 0.1);
+            color: #c4b5fd;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .filter-chip.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            box-shadow: 0 4px 10px var(--accent-glow);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border: none;
+            border-radius: 18px;
+            font-size: 28px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 8px 32px var(--accent-glow);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .todo-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border);
+        }
+
+        .todo-check {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .todo-check.checked {
+            background: var(--green);
+            border-color: var(--green);
+            color: #0d0f14;
+        }
+
+        .todo-text.done {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface-solid);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            width: 480px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+        }
+
+        @media (max-width: 1100px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                order: -1;
+            }
+        }
+    </style>
 </head>
 
 <body>
     <div class="glow-bg"></div>
     <div class="app">
-        <!-- Header -->
         <header class="header">
             <div class="header-left">
                 <div class="logo"><i class="fas fa-calendar-check"></i></div>
@@ -31,7 +675,6 @@
             </div>
         </header>
 
-        <!-- Stats -->
         <section class="stats-row">
             <div class="stat-card">
                 <div class="stat-num" id="statEvents">0</div>
@@ -52,16 +695,13 @@
             </div>
         </section>
 
-        <!-- Tabs -->
         <nav class="nav-tabs">
             <button class="tab-btn active" data-view="week">📅 주간</button>
             <button class="tab-btn" data-view="month">🗓️ 월간</button>
         </nav>
 
         <div class="dashboard-layout">
-            <!-- Main Content -->
             <main class="main-content">
-                <!-- Week View -->
                 <div id="view-week" class="view active">
                     <div class="week-header">
                         <h2 class="week-title" id="weekTitle">로딩 중...</h2>
@@ -71,7 +711,6 @@
                             <button class="arrow-btn" id="nextWeekBtn"><i class="fas fa-chevron-right"></i></button>
                         </div>
                     </div>
-
                     <div class="filter-bar" id="filterBar">
                         <button class="filter-chip active" data-filter="all">전체</button>
                         <button class="filter-chip" data-filter="meeting">🤝 미팅</button>
@@ -79,11 +718,9 @@
                         <button class="filter-chip" data-filter="deadline">🔥 마감</button>
                         <button class="filter-chip" data-filter="personal">👤 개인</button>
                     </div>
-
                     <div class="week-grid" id="weekGrid"></div>
                 </div>
 
-                <!-- Month View (Implemented in JS) -->
                 <div id="view-month" class="view">
                     <div class="month-header">
                         <h2 class="week-title" id="monthTitle">2026년 3월</h2>
@@ -97,9 +734,7 @@
                 </div>
             </main>
 
-            <!-- Sidebar -->
             <aside class="sidebar">
-                <!-- Search Task -->
                 <div class="panel">
                     <div class="panel-header">
                         <div class="panel-title"><i class="fas fa-search"></i> 일정 검색</div>
@@ -113,7 +748,6 @@
                     </div>
                 </div>
 
-                <!-- Todo Panel -->
                 <div class="panel">
                     <div class="panel-header">
                         <div class="panel-title"><i class="fas fa-list-check"></i> 할 일 관리</div>
@@ -129,7 +763,6 @@
                     </div>
                 </div>
 
-                <!-- Memo Panel -->
                 <div class="panel">
                     <div class="panel-header">
                         <div class="panel-title"><i class="fas fa-sticky-note"></i> 빠른 메모</div>
@@ -141,7 +774,6 @@
                     </div>
                 </div>
 
-                <!-- Weather Panel -->
                 <div class="panel">
                     <div class="panel-header">
                         <div class="panel-title"><i class="fas fa-cloud-sun"></i> 실시간 날씨</div>
@@ -156,9 +788,7 @@
                                     <div class="weather-desc" id="currentDesc">날씨 정보를 불러오는 중...</div>
                                 </div>
                             </div>
-                            <div class="weather-forecast" id="weatherForecast">
-                                <!-- Forecast items injected by JS -->
-                            </div>
+                            <div class="weather-forecast" id="weatherForecast"></div>
                         </div>
                     </div>
                 </div>
@@ -166,10 +796,8 @@
         </div>
     </div>
 
-    <!-- FAB -->
     <button class="fab" id="openModalBtn" title="일정 추가">+</button>
 
-    <!-- Modal -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal">
             <h3 style="margin-bottom:20px;"><i class="fas fa-calendar-plus"></i> 일정 추가</h3>
@@ -203,7 +831,6 @@
         </div>
     </div>
 
-    <!-- Event Detail / Completion Modal -->
     <div class="modal-overlay" id="detailModalOverlay">
         <div class="modal">
             <h3 id="detailTitle" style="margin-bottom:12px;">일정 상세</h3>
@@ -218,17 +845,295 @@
                     <i class="fas fa-check"></i> <span id="completeBtnText">완료 처리</span>
                 </button>
                 <div style="display:flex; gap:12px;">
-                    <button class="arrow-btn" style="flex:1;" id="deleteEventBtn">
-                        <i class="fas fa-trash"></i> 삭제
-                    </button>
+                    <button class="arrow-btn" style="flex:1;" id="deleteEventBtn"><i class="fas fa-trash"></i>
+                        삭제</button>
                     <button class="arrow-btn" style="flex:1;" id="closeDetailBtn">닫기</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="js/store.js"></script>
-    <script src="js/app.js"></script>
+    <script>
+        const STORAGE_KEYS = {
+            EVENTS: 'calendar_dashboard_events',
+            TODOS: 'calendar_dashboard_todos',
+            MEMO: 'calendar_dashboard_memo',
+            SETTINGS: 'calendar_dashboard_settings'
+        };
+
+        const Store = {
+            getEvents() {
+                const data = localStorage.getItem(STORAGE_KEYS.EVENTS);
+                if (!data) {
+                    return [
+                        { id: 1, title: '팀 주간 미팅', date: '2026-03-02', time: '10:00', type: 'meeting', color: 'blue', note: '' },
+                        { id: 2, title: '디자인 리뷰', date: '2026-03-03', time: '14:00', type: 'meeting', color: 'purple', note: '' },
+                        { id: 3, title: '기획안 제출', date: '2026-03-04', time: '17:00', type: 'deadline', color: 'orange', note: '초안 완성 필요' },
+                        { id: 4, title: '1:1 면담', date: '2026-03-04', time: '11:00', type: 'meeting', color: 'green', note: '' }
+                    ];
+                }
+                return JSON.parse(data);
+            },
+            saveEvents(events) { localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events)); },
+            getTodos() {
+                const data = localStorage.getItem(STORAGE_KEYS.TODOS);
+                if (!data) {
+                    return [
+                        { id: 1, text: '기획안 초안 작성', priority: 'high', tag: 'project', done: false },
+                        { id: 2, text: '팀 미팅 자료 준비', priority: 'high', tag: 'meeting', done: false },
+                        { id: 3, text: '이메일 답장', priority: 'mid', tag: 'personal', done: true }
+                    ];
+                }
+                return JSON.parse(data);
+            },
+            saveTodos(todos) { localStorage.setItem(STORAGE_KEYS.TODOS, JSON.stringify(todos)); },
+            getMemo() { return localStorage.getItem(STORAGE_KEYS.MEMO) || ""; },
+            saveMemo(text) { localStorage.setItem(STORAGE_KEYS.MEMO, text); },
+            exportData() {
+                const data = { events: this.getEvents(), todos: this.getTodos(), memo: this.getMemo(), exportedAt: new Date().toISOString() };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dashboard_backup_${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            },
+            importData(jsonString) {
+                try {
+                    const data = JSON.parse(jsonString);
+                    if (data.events) this.saveEvents(data.events);
+                    if (data.todos) this.saveTodos(data.todos);
+                    if (data.memo) this.saveMemo(data.memo);
+                    return true;
+                } catch (e) { return false; }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            let events = Store.getEvents();
+            let todos = Store.getTodos();
+            let currentWeekStart = getWeekStart(new Date(2026, 2, 4));
+            let currentMonth = new Date(2026, 2, 1);
+            let activeFilter = 'all';
+            let prodChart = null;
+            const DAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+            const weekGrid = document.getElementById('weekGrid');
+            const monthGrid = document.getElementById('monthGrid');
+            const todoList = document.getElementById('todoList');
+            const productivityCanvas = document.getElementById('productivityChart');
+            const modal = document.getElementById('modalOverlay');
+            const weatherForecast = document.getElementById('weatherForecast');
+
+            function init() {
+                renderWeek(); renderTodos(); initChart(); setupEventListeners(); loadMemo(); initWeather();
+            }
+
+            function getWeekStart(d) {
+                const dt = new Date(d); const day = dt.getDay();
+                dt.setDate(dt.getDate() - day); dt.setHours(0, 0, 0, 0);
+                return dt;
+            }
+
+            function fmtDate(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+            function renderWeek() {
+                const days = []; for (let i = 0; i < 7; i++) { const d = new Date(currentWeekStart); d.setDate(d.getDate() + i); days.push(d); }
+                const s = days[0], e = days[6];
+                const weekNum = Math.ceil(days[0].getDate() / 7);
+                document.getElementById('weekTitle').innerHTML = `${days[0].getMonth() + 1}월 ${weekNum}주차 <span>${s.getMonth() + 1}/${s.getDate()} – ${e.getMonth() + 1}/${e.getDate()}</span>`;
+                const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+                let html = '';
+                html += `<div class="wg-cell header-cell time-col"></div>`;
+                days.forEach(d => {
+                    const isToday = fmtDate(d) === '2026-03-04';
+                    html += `<div class="wg-cell header-cell ${isToday ? 'today-col' : ''}">
+                <div class="day-name">${DAYS_KO[d.getDay()]}</div>
+                <div class="day-num ${isToday ? 'today-num' : ''}">${d.getDate()}</div>
+            </div>`;
+                });
+                hours.forEach(h => {
+                    const timeStr = `${String(h).padStart(2, '0')}:00`;
+                    html += `<div class="wg-cell time-col">${timeStr}</div>`;
+                    days.forEach(d => {
+                        const isToday = fmtDate(d) === '2026-03-04';
+                        const dateStr = fmtDate(d);
+                        const cellEvents = events.filter(ev => {
+                            if (ev.date !== dateStr) return false;
+                            if (activeFilter !== 'all' && ev.type !== activeFilter) return false;
+                            return parseInt(ev.time.split(':')[0]) === h;
+                        });
+                        html += `<div class="wg-cell ${isToday ? 'today-col' : ''}">`;
+                        cellEvents.forEach(ev => {
+                            html += `<div class="week-event ${ev.color} ${ev.done ? 'completed' : ''}" onclick="window.openDetail(${ev.id})">
+                        <div class="event-time">${ev.time}</div>
+                        <div class="event-title">${ev.title}</div>
+                    </div>`;
+                        });
+                        html += `</div>`;
+                    });
+                });
+                weekGrid.innerHTML = html;
+                updateStats();
+            }
+
+            function renderMonth() {
+                const year = currentMonth.getFullYear(); const month = currentMonth.getMonth();
+                document.getElementById('monthTitle').textContent = `${year}년 ${month + 1}월`;
+                let html = '';
+                DAYS_KO.forEach(d => html += `<div class="wg-cell header-cell" style="min-height:auto; font-size:12px;">${d}</div>`);
+                const firstDay = new Date(year, month, 1).getDay(); const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+                for (let i = 0; i < totalCells; i++) {
+                    const dayNum = i - firstDay + 1; const isCurrentMonth = dayNum > 0 && dayNum <= daysInMonth;
+                    if (isCurrentMonth) {
+                        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                        const isToday = dateStr === '2026-03-04';
+                        const dayEvents = events.filter(ev => ev.date === dateStr);
+                        html += `<div class="wg-cell ${isToday ? 'today-col' : ''}" style="min-height:100px;">
+                    <div class="day-num ${isToday ? 'today-num' : ''}" style="font-size:14px; width:28px; height:28px; margin:0;">${dayNum}</div>
+                    ${dayEvents.slice(0, 3).map(ev => `<div class="week-event ${ev.color} ${ev.done ? 'completed' : ''}" style="font-size:10px; padding:2px 4px; margin-top:2px;" onclick="window.openDetail(${ev.id})">${ev.title}</div>`).join('')}
+                    ${dayEvents.length > 3 ? `<div style="font-size:10px; color:var(--text-muted);">+${dayEvents.length - 3}더</div>` : ''}
+                </div>`;
+                    } else { html += `<div class="wg-cell" style="opacity:0.2; min-height:100px;"></div>`; }
+                }
+                monthGrid.innerHTML = html;
+            }
+
+            function renderTodos() {
+                todoList.innerHTML = todos.map(t => `
+            <div class="todo-item">
+                <div class="todo-check ${t.done ? 'checked' : ''}" onclick="window.toggleTodo(${t.id})">
+                    ${t.done ? '<i class="fas fa-check"></i>' : ''}
+                </div>
+                <div class="todo-text ${t.done ? 'done' : ''}" style="flex:1; font-size:13px;">${t.text}</div>
+                <button class="arrow-btn" style="width:24px; height:24px; font-size:10px; border:none;" onclick="window.deleteTodo(${t.id})"><i class="fas fa-trash"></i></button>
+            </div>
+        `).join('');
+                const done = todos.filter(t => t.done).length;
+                document.getElementById('todoCount').textContent = `${done}/${todos.length}`;
+                updateStats(); updateChart();
+            }
+
+            function initChart() {
+                const ctx = productivityCanvas.getContext('2d');
+                prodChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: { datasets: [{ data: [0, 100], backgroundColor: ['#a78bfa', '#2a2f3f'], borderWidth: 0, cutout: '80%' }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+                });
+                updateChart();
+            }
+
+            function updateChart() {
+                if (!prodChart) return;
+                const total = todos.length; const done = todos.filter(t => t.done).length;
+                const rate = total === 0 ? 0 : Math.round((done / total) * 100);
+                prodChart.data.datasets[0].data = [rate, 100 - rate];
+                prodChart.update();
+                document.getElementById('statRate').textContent = `${rate}%`;
+            }
+
+            function updateStats() {
+                const ws = fmtDate(currentWeekStart); const we = new Date(currentWeekStart); we.setDate(we.getDate() + 6); const weS = fmtDate(we);
+                const weekEvs = events.filter(ev => ev.date >= ws && ev.date <= weS);
+                const imminent = events.filter(ev => ev.type === 'deadline' && (new Date(ev.date) - new Date('2026-03-04')) / (1000 * 60 * 60 * 24) <= 3);
+                document.getElementById('statEvents').textContent = weekEvs.length;
+                document.getElementById('statTodos').textContent = todos.filter(t => !t.done).length;
+                document.getElementById('statDeadlines').textContent = imminent.length;
+            }
+
+            let selectedEventId = null; const detailModal = document.getElementById('detailModalOverlay');
+            window.openDetail = (id) => {
+                const ev = events.find(e => e.id === id); if (!ev) return;
+                selectedEventId = id; document.getElementById('detailTitle').textContent = ev.title;
+                document.getElementById('detailDateTime').innerHTML = `<i class="far fa-calendar"></i> ${ev.date} <i class="far fa-clock"></i> ${ev.time}`;
+                document.getElementById('detailNote').textContent = ev.note || '메모가 없습니다.';
+                const btnText = document.getElementById('completeBtnText'); const btn = document.getElementById('completeEventBtn');
+                if (ev.done) { btnText.textContent = '완료 취소'; btn.style.background = 'var(--surface2)'; btn.style.color = 'var(--text)'; }
+                else { btnText.textContent = '완료 처리'; btn.style.background = 'var(--green)'; btn.style.color = '#0d0f14'; }
+                detailModal.classList.add('open');
+            };
+            window.toggleEventComplete = () => {
+                const ev = events.find(e => e.id === selectedEventId);
+                if (ev) { ev.done = !ev.done; Store.saveEvents(events); detailModal.classList.remove('open'); renderWeek(); if (document.getElementById('view-month').classList.contains('active')) renderMonth(); }
+            };
+            window.toggleTodo = (id) => { const t = todos.find(t => t.id === id); if (t) t.done = !t.done; Store.saveTodos(todos); renderTodos(); };
+            window.deleteTodo = (id) => { todos = todos.filter(t => t.id !== id); Store.saveTodos(todos); renderTodos(); };
+            window.deleteEvent = (id) => {
+                const targetId = id || selectedEventId; if (!confirm('일정을 삭제하시겠습니까?')) return;
+                events = events.filter(ev => ev.id !== targetId); Store.saveEvents(events); detailModal.classList.remove('open');
+                renderWeek(); if (document.getElementById('view-month').classList.contains('active')) renderMonth();
+            };
+
+            function setupEventListeners() {
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+                        btn.classList.add('active'); document.getElementById(`view-${btn.dataset.view}`).classList.add('active');
+                        if (btn.dataset.view === 'month') renderMonth();
+                    });
+                });
+                document.querySelectorAll('.filter-chip').forEach(btn => {
+                    btn.addEventListener('click', () => { document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active')); btn.classList.add('active'); activeFilter = btn.dataset.filter; renderWeek(); });
+                });
+                document.getElementById('prevWeekBtn').onclick = () => { currentWeekStart.setDate(currentWeekStart.getDate() - 7); renderWeek(); };
+                document.getElementById('nextWeekBtn').onclick = () => { currentWeekStart.setDate(currentWeekStart.getDate() + 7); renderWeek(); };
+                document.getElementById('todayWeekBtn').onclick = () => { currentWeekStart = getWeekStart(new Date(2026, 2, 4)); renderWeek(); };
+                document.getElementById('prevMonthBtn').onclick = () => { currentMonth.setMonth(currentMonth.getMonth() - 1); renderMonth(); };
+                document.getElementById('nextMonthBtn').onclick = () => { currentMonth.setMonth(currentMonth.getMonth() + 1); renderMonth(); };
+                document.getElementById('todayMonthBtn').onclick = () => { currentMonth = new Date(2026, 2, 1); renderMonth(); };
+                document.getElementById('memoArea').addEventListener('input', (e) => { Store.saveMemo(e.target.value); });
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    const val = e.target.value.toLowerCase();
+                    if (!val) { events = Store.getEvents(); } else { events = Store.getEvents().filter(ev => ev.title.toLowerCase().includes(val) || ev.note?.toLowerCase().includes(val)); }
+                    renderWeek(); if (document.getElementById('view-month').classList.contains('active')) renderMonth();
+                });
+                document.getElementById('addTodoBtn').onclick = () => {
+                    const text = document.getElementById('todoInput').value.trim(); if (!text) return;
+                    todos.push({ id: Date.now(), text, done: false }); Store.saveTodos(todos); document.getElementById('todoInput').value = ''; renderTodos();
+                };
+                document.getElementById('completeEventBtn').onclick = window.toggleEventComplete;
+                document.getElementById('deleteEventBtn').onclick = () => window.deleteEvent();
+                document.getElementById('closeDetailBtn').onclick = () => detailModal.classList.remove('open');
+                detailModal.onclick = (e) => { if (e.target === detailModal) detailModal.classList.remove('open'); };
+                document.getElementById('openModalBtn').onclick = () => modal.classList.add('open');
+                document.getElementById('closeModalBtn').onclick = () => modal.classList.remove('open');
+                document.getElementById('saveEventBtn').onclick = () => {
+                    const title = document.getElementById('evTitle').value.trim(); if (!title) return;
+                    events.push({ id: Date.now(), title, date: document.getElementById('evDate').value || '2026-03-04', time: document.getElementById('evTime').value || '09:00', type: document.getElementById('evType').value, color: document.getElementById('evColor').value, note: '', done: false });
+                    Store.saveEvents(events); modal.classList.remove('open'); renderWeek(); if (document.getElementById('view-month').classList.contains('active')) renderMonth();
+                };
+            }
+
+            function loadMemo() { document.getElementById('memoArea').value = Store.getMemo(); }
+
+            async function initWeather() {
+                try {
+                    const lat = 37.5665; const lon = 126.9780;
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=weathercode,temperature_2m_max&timezone=auto`;
+                    const resp = await fetch(url); const data = await resp.json();
+                    updateWeatherUI(data);
+                } catch (e) { document.getElementById('currentDesc').textContent = "날씨 정보를 가져올 수 없습니다."; }
+            }
+
+            function updateWeatherUI(data) {
+                const current = data.current_weather; const daily = data.daily;
+                const weatherMap = { 0: { icon: '☀️', desc: '맑음' }, 1: { icon: '🌤️', desc: '대체로 맑음' }, 2: { icon: '⛅', desc: '부분적으로 흐림' }, 3: { icon: '☁️', desc: '흐림' }, 45: { icon: '🌫️', desc: '안개' }, 48: { icon: '🌫️', desc: '서리 안개' }, 51: { icon: '🌦️', desc: '가벼운 이슬비' }, 61: { icon: '🌧️', desc: '약한 비' }, 63: { icon: '🌧️', desc: '비' }, 71: { icon: '❄️', desc: '약한 눈' }, 73: { icon: '❄️', desc: '눈' }, 95: { icon: '⛈️', desc: '뇌우' } };
+                const currentInfo = weatherMap[current.weathercode] || { icon: '🌡️', desc: '정보 없음' };
+                document.getElementById('currentWeatherIcon').textContent = currentInfo.icon; document.getElementById('currentTemp').textContent = `${Math.round(current.temperature)}°C`; document.getElementById('currentDesc').textContent = currentInfo.desc;
+                let forecastHtml = '';
+                for (let i = 0; i < 5; i++) {
+                    const date = new Date(daily.time[i]); const dayName = DAYS_KO[date.getDay()]; const info = weatherMap[daily.weathercode[i]] || { icon: '🌡️' };
+                    forecastHtml += `<div class="forecast-day"><div class="f-date">${dayName}</div><div class="f-icon">${info.icon}</div><div class="f-temp">${Math.round(daily.temperature_2m_max[i])}°</div></div>`;
+                }
+                weatherForecast.innerHTML = forecastHtml;
+            }
+            init();
+        });
+    </script>
 </body>
 
 </html>
